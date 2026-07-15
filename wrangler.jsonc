@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "agentic-inbox",
+	"name": "cortex-inbox",
 	"compatibility_date": "2025-11-28",
 	"main": "./workers/app.ts",
 	"observability": {
@@ -9,12 +9,25 @@
 	"compatibility_flags": [
 		"nodejs_compat"
 	],
+	// Serve the inbox UI + MCP endpoint on a dedicated subdomain of the
+	// cortex.nextfinancial.io zone. Does NOT touch the apex Google Workspace MX.
+	"routes": [
+		{
+			"pattern": "mail.cortex.nextfinancial.io",
+			"custom_domain": true
+		}
+	],
 	"vars": {
-		// Production deploys must also define POLICY_AUD and TEAM_DOMAIN.
-		// TEAM_DOMAIN may be the base Access URL or the full /cdn-cgi/access/certs URL.
-		// The worker now fails closed outside local development if Access is not configured.
-		"DOMAINS": "example.com",
-		"EMAIL_ADDRESSES": []
+		// POLICY_AUD and TEAM_DOMAIN are set as Worker secrets (see `wrangler secret put`)
+		// once Cloudflare Access is enabled on the Worker. The worker fails closed
+		// outside local development if Access is not configured.
+		//
+		// Inbound receiving domain is mail.cortex.nextfinancial.io, NOT the bare
+		// cortex.nextfinancial.io: that apex-of-subdomain is a proxied CNAME to a
+		// Cloudflare Tunnel, and DNS forbids an MX record coexisting with a CNAME,
+		// so mail can only be received on the mail.* host (which carries the MX).
+		"DOMAINS": "mail.cortex.nextfinancial.io",
+		"EMAIL_ADDRESSES": ["modulus-recon@mail.cortex.nextfinancial.io"]
 	},
 	"send_email": [
 		{
@@ -25,8 +38,8 @@
 	"r2_buckets": [
 		{
 			"binding": "BUCKET",
-			"bucket_name": "agentic-inbox",
-			"preview_bucket_name": "agentic-inbox"
+			"bucket_name": "cortex-inbox",
+			"preview_bucket_name": "cortex-inbox"
 		}
 	],
 	"ai": {
